@@ -586,6 +586,7 @@ __export(catalog_exports, {
   all: () => all,
   arrange: () => arrange,
   compare: () => compare,
+  duplicateGroups: () => duplicateGroups,
   estimateTokens: () => estimateTokens,
   fileSizeOf: () => fileSizeOf,
   get: () => get,
@@ -1080,6 +1081,9 @@ function groupSameName(cards) {
   }
   for (const group of groups2.values()) group.sort(compareNewestFirst);
   return groups2;
+}
+function duplicateGroups() {
+  return [...groupSameName(records)].filter(([, cards]) => cards.length > 1).map(([name, cards]) => ({ name, cards }));
 }
 function liveCard(raw) {
   return { fileName: raw.avatar, name: String(raw.name || raw.data?.name || "").trim(), version: raw.data?.character_version || "", createdAt: createdAtOf(raw) };
@@ -2437,6 +2441,12 @@ var styles_default = `.cm-theme-dark {
 .cm-card-version:empty{display:none;}
 .cm-sfw-mode .cm-avatar, .cm-sfw-mode .cm-detail-avatar { opacity: 0 !important; pointer-events: none !important; }
 .cm-sfw-mode .cm-card, .cm-sfw-mode .cm-detail-avatar-wrap { background: var(--cm-bg-ter) !important; }
+.cm-group{background:var(--cm-bg-sec);border:1px solid var(--cm-border);border-radius:var(--cm-r-lg);overflow:hidden;margin-bottom:12px;}
+.cm-group-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;background:var(--cm-bg-ter);font-size:13px;color:var(--cm-text);font-weight:600;}
+.cm-group-header .cm-ui-icon{margin-right:7px;vertical-align:-3px;}
+.cm-group-header > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cm-group-header > span:last-child{color:var(--cm-text-sec);font-weight:400;flex-shrink:0;}
+.cm-group .cm-grid{padding:12px;}
 .cm-tag-manager{padding:0;}
 .cm-tag-manager-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;}
 .cm-tag-manager-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--cm-bg-sec);border-radius:var(--cm-r);gap:8px;border:1px solid var(--cm-border);font-size:14px;transition:background 0.2s;cursor:pointer;}
@@ -2638,10 +2648,9 @@ input:checked + .cm-slider:before { transform: translateX(20px); background-colo
 .cm-main.cm-layout-top .cm-tag-item:hover{background:var(--cm-hover);}
 .cm-main.cm-layout-top .cm-tag-item.active{background: var(--cm-active);color: #fff;}
 .cm-main.cm-layout-top .cm-tag-item[data-tag="all"] .cm-tag-name, .cm-main.cm-layout-top .cm-tag-item[data-tag="all"] .cm-tag-count,
-.cm-main.cm-layout-top .cm-tag-item[data-tag="fav"] .cm-tag-name, .cm-main.cm-layout-top .cm-tag-item[data-tag="fav"] .cm-tag-count,
-.cm-main.cm-layout-top .cm-tag-item[data-tag="dup"] .cm-tag-name, .cm-main.cm-layout-top .cm-tag-item[data-tag="dup"] .cm-tag-count { display: none !important; }
+.cm-main.cm-layout-top .cm-tag-item[data-tag="fav"] .cm-tag-name, .cm-main.cm-layout-top .cm-tag-item[data-tag="fav"] .cm-tag-count { display: none !important; }
 .cm-main.cm-layout-top .cm-tag-item[data-tag="all"] .cm-tag-icon, .cm-main.cm-layout-top .cm-tag-item[data-tag="fav"] .cm-tag-icon,
-.cm-main.cm-layout-top .cm-tag-item[data-tag="dup"] .cm-tag-icon, .cm-main.cm-layout-top .cm-tag-item[data-tag="untagged"] .cm-tag-icon { margin-right:0;width:16px;height:16px;font-size:16px; }
+.cm-main.cm-layout-top .cm-tag-item[data-tag="untagged"] .cm-tag-icon { margin-right:0;width:16px;height:16px;font-size:16px; }
 .cm-main.cm-layout-top .cm-tag-item .cm-tag-name{display: block;max-width: none;margin-right: 4px;}
 .cm-main.cm-layout-top .cm-tag-item .cm-tag-count{display: flex;align-items: center;justify-content: center;font-size:12px;padding:0;}
 .is-scrolling .cm-card{pointer-events:none!important;transition:none!important;}
@@ -3767,6 +3776,10 @@ function currentList() {
   else if (view === "tags") list = list.filter((record2) => tag === null ? !idsOf(record2.fileName).length : has(record2.fileName, tag));
   return arrange(list, sortOptions());
 }
+function duplicateList() {
+  const { sortBy, sortOrder } = sortOptions();
+  return duplicateGroups().sort((a, b) => compare(a.cards[0], b.cards[0], sortBy, sortOrder));
+}
 async function play2(fileName, chat) {
   try {
     await play(fileName, chat);
@@ -4215,7 +4228,7 @@ function preload(src) {
 }
 var navToken = 0;
 async function navigate(offset) {
-  const list = currentList();
+  const list = returnTo === "duplicates" ? duplicateList().flatMap((group) => group.cards) : currentList();
   const index = list.findIndex((record2) => record2.fileName === ui.detailFile);
   if (index === -1) return;
   const next = list[(index + offset + list.length) % list.length];
@@ -4674,6 +4687,7 @@ function renderSettings(body) {
       ${settingRow("隐藏标签角标", "隐藏封面上的标签", toggle("hideCoverTags"))}
       ${settingRow("隐藏卡片封面", "隐藏封面与详情页头像", toggle("hideCovers"))}
       <div class="cm-settings-group-title">工具与帮助</div>
+      ${settingRow("同名角色卡", "按卡名分组查看重复版本", button("duplicates", "查看"))}
       ${settingRow("一键补全配置", "补全世界书绑定与正则授权", button("onboard", "补全"))}
       ${settingRow("操作说明", "快捷键与各项功能的用法", button("manual", "查看"))}
       ${settingRow("错误记录", "本次会话的错误与警告", button("debuglog", "查看"))}
@@ -4692,7 +4706,7 @@ function renderSettings(body) {
       ui.cardsPerRow = Number(stepper.dataset.cols);
       set("cardsPerRow", ui.cardsPerRow);
       render();
-    } else if (action === "manual" || action === "debuglog") {
+    } else if (action === "duplicates" || action === "manual" || action === "debuglog") {
       openPanel(action);
     } else if (action === "onboard") {
       confirmAndRun({
@@ -4726,6 +4740,44 @@ defineView("settings", {
   render: renderSettings,
   bar: () => ({ title: iconText("settings", "全局设置") })
 });
+function renderDuplicates(body) {
+  const scrollTop = body.scrollTop;
+  const groups2 = duplicateList();
+  if (!groups2.length) {
+    body.innerHTML = emptyHint(iconText("copy", "暂无同名角色卡"));
+    return;
+  }
+  body.replaceChildren();
+  for (const group of groups2) {
+    const section2 = doc.createElement("div");
+    section2.className = "cm-group";
+    section2.innerHTML = `<div class="cm-group-header"><span>${iconText("copy", esc(group.name))}</span><span>${group.cards.length} 个版本</span></div>`;
+    const grid = doc.createElement("div");
+    grid.className = "cm-grid";
+    grid.style.setProperty("--cm-cols", ui.cardsPerRow);
+    grid.append(...group.cards.map(createCard));
+    section2.appendChild(grid);
+    body.appendChild(section2);
+  }
+  body.insertAdjacentHTML("beforeend", '<div style="height:60px"></div>');
+  body.scrollTop = scrollTop;
+  body.onclick = (e) => {
+    const card = e.target.closest(".cm-card");
+    if (!card) return;
+    const fileName = card.dataset.file;
+    if (e.target.closest(".cm-play")) play2(fileName);
+    else showDetail(fileName, { from: "duplicates" });
+  };
+  body.oncontextmenu = (e) => {
+    if (e.target.closest(".cm-card")) e.preventDefault();
+  };
+}
+defineView("duplicates", {
+  bodyId: "cmDuplicatesBody",
+  render: renderDuplicates,
+  parent: () => "settings",
+  bar: () => ({ title: iconText("copy", "同名角色卡") })
+});
 var CTRL = /Mac/.test(win.navigator.platform) ? "Cmd" : "Ctrl";
 var SHORTCUTS = [
   [[CTRL, "点击"], "选中多张角色卡"],
@@ -4738,7 +4790,7 @@ var MANUAL = [
     ["文件", "点击导入或将文件拖入窗口，支持 PNG 角色卡、JSON 与 ZIP。"],
     ["直链", "复制受支持站点的角色卡直链，在管理器内粘贴。"],
     ["自动配置", "世界书自动绑定，正则自动授权，卡内脚本在首次打开时由酒馆助手确认。"],
-    ["同名角色卡", "逐张选择替换旧版或同时保留，仅版本号不同也视为同名。"]
+    ["同名角色卡", "导入时逐张选择替换旧版或同时保留，也可在设置中分组查看。"]
   ]],
   ["浏览", [
     ["聊天", "新建开启新聊天，继续进入上次聊天，选中某份记录则进入该记录。"],
@@ -5174,7 +5226,7 @@ function createModal() {
   modal.id = MODAL_ID;
   modal.className = `cm-theme-dark${ui.wide ? "" : " cm-mobile"}`;
   const textButton = (id, title, content, extra = "") => `<button class="cm-header-btn cm-header-btn-text${extra}" id="${id}" title="${title}">${content}</button>`;
-  const bodies = ["cmManualBody", "cmDebugLogBody", "cmWorldbookBody", "cmSettingsBody", "cmTagManagerBody", "cmDetailBody"];
+  const bodies = ["cmManualBody", "cmDebugLogBody", "cmDuplicatesBody", "cmWorldbookBody", "cmSettingsBody", "cmTagManagerBody", "cmDetailBody"];
   modal.innerHTML = `
     <div class="cm-dialog">
       <div class="cm-toolbar">
