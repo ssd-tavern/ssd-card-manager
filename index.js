@@ -2441,12 +2441,11 @@ var styles_default = `.cm-theme-dark {
 .cm-card-version:empty{display:none;}
 .cm-sfw-mode .cm-avatar, .cm-sfw-mode .cm-detail-avatar { opacity: 0 !important; pointer-events: none !important; }
 .cm-sfw-mode .cm-card, .cm-sfw-mode .cm-detail-avatar-wrap { background: var(--cm-bg-ter) !important; }
-.cm-group{background:var(--cm-bg-sec);border:1px solid var(--cm-border);border-radius:var(--cm-r-lg);overflow:hidden;margin-bottom:12px;}
-.cm-group-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;background:var(--cm-bg-ter);font-size:13px;color:var(--cm-text);font-weight:600;}
-.cm-group-header .cm-ui-icon{margin-right:7px;vertical-align:-3px;}
-.cm-group-header > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.cm-group-header > span:last-child{color:var(--cm-text-sec);font-weight:400;flex-shrink:0;}
-.cm-group .cm-grid{padding:12px;}
+.cm-group{padding:24px 0;border-top:1px solid var(--cm-border);}
+.cm-group:first-child{padding-top:4px;border-top:none;}
+.cm-group-header{display:flex;align-items:baseline;gap:8px;margin-bottom:12px;padding:0 2px;}
+.cm-group-name{font-size:15px;line-height:1.4;color:var(--cm-text);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cm-group-count{font-size:12px;color:var(--cm-text-sec);font-variant-numeric:tabular-nums;flex-shrink:0;}
 .cm-tag-manager{padding:0;}
 .cm-tag-manager-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;}
 .cm-tag-manager-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--cm-bg-sec);border-radius:var(--cm-r);gap:8px;border:1px solid var(--cm-border);font-size:14px;transition:background 0.2s;cursor:pointer;}
@@ -4749,9 +4748,9 @@ function renderDuplicates(body) {
   }
   body.replaceChildren();
   for (const group of groups2) {
-    const section2 = doc.createElement("div");
+    const section2 = doc.createElement("section");
     section2.className = "cm-group";
-    section2.innerHTML = `<div class="cm-group-header"><span>${iconText("copy", esc(group.name))}</span><span>${group.cards.length} 个版本</span></div>`;
+    section2.innerHTML = `<div class="cm-group-header"><span class="cm-group-name">${esc(group.name)}</span><span class="cm-group-count">${group.cards.length}</span></div>`;
     const grid = doc.createElement("div");
     grid.className = "cm-grid";
     grid.style.setProperty("--cm-cols", ui.cardsPerRow);
